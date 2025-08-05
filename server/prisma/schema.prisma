@@ -1,0 +1,279 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  HOMEOWNER
+  BOARD_MEMBER
+  VENDOR
+  ADMIN
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum BidStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  role      UserRole
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  properties     Property[]
+  requests       Request[]
+  payments       Payment[]
+  announcements  Announcement[]
+  surveys        Survey[]
+  surveyResponses SurveyResponse[]
+  bids           Bid[]
+  contracts      Contract[]
+  notifications  Notification[]
+  documents      Document[]
+
+  @@map("users")
+}
+
+model Property {
+  id          String   @id @default(cuid())
+  address     String
+  unitNumber  String?
+  propertyType String
+  squareFootage Float?
+  bedrooms    Int?
+  bathrooms   Int?
+  ownerId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  requests    Request[]
+  payments    Payment[]
+
+  @@map("properties")
+}
+
+model Request {
+  id          String        @id @default(cuid())
+  title       String
+  description String
+  category    String
+  priority    String
+  status      RequestStatus @default(PENDING)
+  requesterId String
+  propertyId  String?
+  assignedTo  String?
+  estimatedCost Float?
+  actualCost   Float?
+  completedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relations
+  requester   User         @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  property    Property?    @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  assignedUser User?       @relation("AssignedRequests", fields: [assignedTo], references: [id])
+  comments    Comment[]
+  attachments Attachment[]
+
+  @@map("requests")
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  amount      Float
+  description String
+  dueDate     DateTime
+  status      PaymentStatus @default(PENDING)
+  paidAt      DateTime?
+  payerId     String
+  propertyId  String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relations
+  payer       User     @relation(fields: [payerId], references: [id], onDelete: Cascade)
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  authorId  String
+  isPublic  Boolean  @default(true)
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@map("announcements")
+}
+
+model Survey {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  questions   Json
+  creatorId   String
+  isActive    Boolean  @default(true)
+  expiresAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  creator     User            @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  responses   SurveyResponse[]
+
+  @@map("surveys")
+}
+
+model SurveyResponse {
+  id       String @id @default(cuid())
+  surveyId String
+  userId   String
+  answers  Json
+  createdAt DateTime @default(now())
+
+  // Relations
+  survey Survey @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([surveyId, userId])
+  @@map("survey_responses")
+}
+
+model Bid {
+  id          String    @id @default(cuid())
+  requestId   String
+  vendorId    String
+  amount      Float
+  description String
+  status      BidStatus @default(PENDING)
+  submittedAt DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  vendor  User    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("bids")
+}
+
+model Contract {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  vendorId    String
+  amount      Float
+  startDate   DateTime
+  endDate     DateTime?
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  vendor User @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@map("contracts")
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  fileUrl     String
+  fileType    String
+  fileSize    Int
+  uploadedBy  String
+  isPublic    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  uploader User @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+
+  @@map("documents")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  authorId  String
+  requestId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  author  User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
+
+model Attachment {
+  id        String   @id @default(cuid())
+  filename  String
+  fileUrl   String
+  fileType  String
+  fileSize  Int
+  requestId String
+  createdAt DateTime @default(now())
+
+  // Relations
+  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("attachments")
+}
