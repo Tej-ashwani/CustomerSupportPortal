@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simplified Logistics Monitoring Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>Logistics Monitoring</h1>
+    <div class="controls">
+      <select id="statusFilter">
+        <option value="all">All Statuses</option>
+        <option value="pending">Pending</option>
+        <option value="in_transit">In Transit</option>
+        <option value="delivered">Delivered</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+      <input id="search" type="search" placeholder="Search order, shipment, driver" />
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpis" aria-label="KPIs">
+      <div class="kpi"><div class="kpi-label">Orders Today</div><div class="kpi-value" id="kpiOrders">0</div></div>
+      <div class="kpi"><div class="kpi-label">Shipments In Transit</div><div class="kpi-value" id="kpiInTransit">0</div></div>
+      <div class="kpi"><div class="kpi-label">On-Time Rate</div><div class="kpi-value" id="kpiOnTime">0%</div></div>
+      <div class="kpi"><div class="kpi-label">Open Incidents</div><div class="kpi-value" id="kpiIncidents">0</div></div>
+    </section>
+
+    <section class="grid two" aria-label="Tables">
+      <div class="card">
+        <h2>Recent Orders</h2>
+        <table id="ordersTable">
+          <thead><tr><th>ID</th><th>Customer</th><th>Date</th><th>Status</th><th>Total</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Shipments</h2>
+        <table id="shipmentsTable">
+          <thead><tr><th>ID</th><th>Order</th><th>Driver</th><th>ETA</th><th>Status</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid two" aria-label="Charts">
+      <div class="card">
+        <h2>Orders By Status</h2>
+        <canvas id="ordersChart" height="140"></canvas>
+      </div>
+      <div class="card">
+        <h2>Shipments Per Hour</h2>
+        <canvas id="shipmentsChart" height="140"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
